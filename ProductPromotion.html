@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Product Promotion</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --card:#f1d2a7;
+    --card-ink:#3a2b1f;
+    --accent:#40e37a;
+    --purple:#7d4cff;
+  }
+
+  *{-webkit-tap-highlight-color:transparent; box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:"Fredoka",system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    color:#fff;
+    /* Arthouse background */
+    --g1:#f6b74c; --g2:#a54e2a; --g3:#6e2b1c; --g4:#fbe2a0;
+    background:
+      radial-gradient(1200px 800px at 80% 15%, rgba(255,255,255,.06), transparent 60%),
+      radial-gradient(900px 700px at 20% 80%, rgba(0,0,0,.25), transparent 55%),
+      conic-gradient(from 210deg at 30% 30%, var(--g4), var(--g1), var(--g2), var(--g3), var(--g1)),
+      radial-gradient(700px 500px at 70% 60%, rgba(255,255,255,.08), transparent 50%),
+      linear-gradient(130deg, var(--g1), var(--g2) 55%, var(--g3));
+    position:relative;
+    display:flex; align-items:center; justify-content:center;
+    padding:20px 16px;
+  }
+  /* subtle grain */
+  body::after{
+    content:""; position:fixed; inset:0; pointer-events:none;
+    background-image: url('data:image/svg+xml;utf8,\
+      <svg xmlns="http://www.w3.org/2000/svg" width="140" height="140">\
+      <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter>\
+      <rect width="100%" height="100%" filter="url(%23n)" opacity="0.06"/></svg>');
+    mix-blend-mode:overlay;
+  }
+
+  .wrap{
+    width:100%; max-width:420px;
+    transform: translateY(-28px); /* подняли выше */
+  }
+
+  .title{
+    text-align:center; font-weight:800; letter-spacing:.5px;
+    text-shadow:0 4px 0 rgba(0,0,0,.25);
+    margin-bottom:6px; font-size:clamp(28px,7vw,40px);
+  }
+
+  .form{display:flex; flex-direction:column; gap:12px}
+
+  .label{
+    font-weight:800; font-size:clamp(20px,6vw,28px);
+    text-shadow:0 3px 0 rgba(0,0,0,.25); margin-top:4px;
+  }
+
+  /* Единая типографика для полей и названий категорий */
+  .field, .select, .option span{
+    font-size:18px; font-weight:700;
+  }
+
+  .field, .select{
+    background:var(--card); color:var(--card-ink);
+    border:none; outline:none; width:100%;
+    border-radius:18px; padding:16px 18px;
+    box-shadow:0 10px 24px rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.35);
+    user-select:none;
+  }
+  .field::placeholder{color:rgba(58,43,31,.55)}
+  img{pointer-events:none}
+
+  .menu{position:relative; z-index:2;}
+  .select{display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer;}
+  .select .value{display:flex; align-items:center; gap:10px}
+  .select .value img{width:24px;height:24px}
+  .caret{
+    width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;
+    border-top:10px solid #6f3aff; filter:drop-shadow(0 2px 1px rgba(0,0,0,.35));
+    transition:transform .2s ease;
+  }
+  .select.open .caret{transform:rotate(180deg)}
+
+  /* Dropdown: плавно раскрывается, может перекрывать кнопку */
+  .options{
+    position:absolute; left:0; right:0; top:calc(100% + 8px);
+    background:var(--card); border-radius:18px; padding:8px;
+    border:2px solid rgba(125,76,255,.25);
+    box-shadow:0 16px 36px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25);
+    overflow:hidden;
+    transform-origin: top;
+    transform:scaleY(0.9);
+    opacity:0; max-height:0;
+    transition: opacity .22s ease, transform .22s ease, max-height .35s ease;
+    pointer-events:none;
+  }
+  .select.open + .options{
+    opacity:1; transform:scaleY(1);
+    /* ограничили высоту, чтобы помещалось на экране без свайпа */
+    max-height:44vh; pointer-events:auto; overflow:auto;
+  }
+  .option{
+    display:flex; align-items:center; gap:12px;
+    padding:12px; border-radius:14px; cursor:pointer;
+  }
+  .option img{width:26px;height:26px}
+  .option:hover{background:rgba(125,76,255,.12)}
+  .option.active{outline:2px solid var(--purple); background:rgba(125,76,255,.08)}
+
+  .btn{
+    margin-top:6px; background:var(--accent); color:#fff; font-weight:900; letter-spacing:.5px;
+    border-radius:18px; padding:16px 22px; font-size:20px; border:none; cursor:pointer;
+    box-shadow:0 10px 24px rgba(0,0,0,.25), inset 0 -3px 0 rgba(0,0,0,.1);
+    transition:transform .08s ease; position:relative; z-index:1;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.6; pointer-events:none}
+
+  /* overlay: сильнее блюр всей страницы, чёрная вуаль чуть темнее;
+     карточка с галочкой менее прозрачная (более плотная) */
+  .overlay{
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+    backdrop-filter: blur(8px) saturate(0.9);
+    background: rgba(0,0,0,.18);
+  }
+  .overlay.show{display:flex;}
+  .check{
+    width:120px;height:120px;border-radius:26px;
+    background:rgba(0,0,0,.55); /* стала более непрозрачной */
+    display:grid; place-items:center;
+    box-shadow:0 12px 30px rgba(0,0,0,.38), inset 0 2px 0 rgba(255,255,255,.15);
+    animation:pop .18s ease-out;
+  }
+  @keyframes pop{from{transform:scale(.9); opacity:.6} to{transform:scale(1); opacity:1}}
+  .check svg{width:70px;height:70px; display:block;}
+  .check path{
+    fill:none; stroke:#40e37a; stroke-width:10; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:90; stroke-dashoffset:90; animation:draw .6s ease forwards .15s;
+    filter:drop-shadow(0 0 8px rgba(64,227,122,.55));
+  }
+  @keyframes draw{to{stroke-dashoffset:0}}
+
+  /* на очень низких экранах чуть выше поднимем ещё */
+  @media (max-height:640px){
+    .wrap{transform: translateY(-36px);}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">Product Promotion</div>
+
+    <form class="form" id="promoForm" autocomplete="off">
+      <div class="label">Name</div>
+      <input class="field" id="name" type="text" placeholder="Alex" inputmode="text">
+
+      <div class="label">Email</div>
+      <input class="field" id="email" type="text" placeholder="your@email.com" inputmode="email">
+
+      <div class="label">Categories</div>
+      <div class="menu">
+        <div class="select" id="select" aria-haspopup="listbox" aria-expanded="false">
+          <div class="value" id="selectedValue">
+            <span style="opacity:.55">Choose a category</span>
+          </div>
+          <div class="caret"></div>
+        </div>
+
+        <div class="options" id="options" role="listbox">
+          <div class="option" data-value="Clothes">
+            <img src="https://cdn-icons-png.flaticon.com/128/7417/7417708.png" alt=""><span>Clothes</span>
+          </div>
+          <div class="option" data-value="Sweets">
+            <img src="https://cdn-icons-png.flaticon.com/128/2454/2454268.png" alt=""><span>Sweets</span>
+          </div>
+          <!-- Consoles removed as requested -->
+          <div class="option" data-value="Phones">
+            <img src="https://cdn-icons-png.flaticon.com/128/604/604609.png" alt=""><span>Phones</span>
+          </div>
+          <div class="option" data-value="TVs">
+            <img src="https://cdn-icons-png.flaticon.com/128/896/896280.png" alt=""><span>TVs</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn" id="submitBtn" type="button" disabled>Get Insights</button>
+    </form>
+  </div>
+
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="check" role="status" aria-label="Submitted">
+      <svg viewBox="0 0 64 64"><path d="M16 34 L28 46 L50 22"></path></svg>
+    </div>
+  </div>
+
+<script>
+  const select = document.getElementById('select');
+  const optionsBox = document.getElementById('options');
+  const selectedValue = document.getElementById('selectedValue');
+  const btn = document.getElementById('submitBtn');
+  const overlay = document.getElementById('overlay');
+  const nameEl = document.getElementById('name');
+  const emailEl = document.getElementById('email');
+  let chosen = null;
+
+  // open / close with animation
+  select.addEventListener('click', ()=>{
+    const open = !select.classList.contains('open');
+    select.classList.toggle('open', open);
+    select.setAttribute('aria-expanded', String(open));
+  });
+
+  // choose option
+  optionsBox.querySelectorAll('.option').forEach(opt=>{
+    opt.addEventListener('click', ()=>{
+      optionsBox.querySelectorAll('.option').forEach(o=>o.classList.remove('active'));
+      opt.classList.add('active');
+      chosen = opt.dataset.value;
+
+      const imgSrc = opt.querySelector('img').src;
+      selectedValue.innerHTML = `<img src="${imgSrc}" alt="" width="24" height="24"><span>${chosen}</span>`;
+      select.classList.remove('open');
+      select.setAttribute('aria-expanded','false');
+      validate();
+    });
+  });
+
+  // click-away close
+  document.addEventListener('click', (e)=>{
+    if(!select.contains(e.target) && !optionsBox.contains(e.target)){
+      select.classList.remove('open'); select.setAttribute('aria-expanded','false');
+    }
+  });
+
+  // enable button when all fields filled (email can be any text)
+  [nameEl, emailEl].forEach(el=>el.addEventListener('input', validate));
+  function validate(){
+    const ok = nameEl.value.trim() && emailEl.value.trim() && chosen;
+    btn.disabled = !ok;
+  }
+
+  // submit → overlay with animated check + strong blur
+  btn.addEventListener('click', ()=>{
+    overlay.classList.add('show');
+    overlay.setAttribute('aria-hidden','false');
+    setTimeout(()=>{
+      overlay.classList.remove('show');
+      overlay.setAttribute('aria-hidden','true');
+    }, 1500);
+  });
+
+  // prevent scroll bleed on touch
+  optionsBox.addEventListener('touchmove', e=>e.stopPropagation(), {passive:true});
+</script>
+</body>
+</html>
